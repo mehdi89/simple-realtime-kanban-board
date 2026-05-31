@@ -13,7 +13,11 @@ export const usePresenceStore = create<PresenceState>((set) => ({
     set((s) => ({ byWorkspace: { ...s.byWorkspace, [wsId]: userIds } })),
 }))
 
+// Stable empty reference: returning a fresh [] from the selector each render
+// makes useSyncExternalStore see a new snapshot every render -> infinite loop.
+const EMPTY: string[] = []
+
 /** The user ids currently viewing the workspace. */
 export function usePresence(wsId: string): string[] {
-  return usePresenceStore((s) => s.byWorkspace[wsId] ?? [])
+  return usePresenceStore((s) => s.byWorkspace[wsId] ?? EMPTY)
 }
