@@ -18,6 +18,7 @@ export type {
   Member,
   BoardView,
   IssueDetail,
+  Activity,
 } from './types'
 
 // Platform seams
@@ -62,6 +63,8 @@ export {
 export { useLabels, useCreateLabel, useDeleteLabel } from './label/hooks'
 export { useCreateComment } from './comment/hooks'
 export { useMembers } from './member/hooks'
+export { useActivity } from './activity/hooks'
 
 // Stores
 export { useUiStore } from './store/ui'
+export { usePresence, usePresenceStore } from './store/presence'

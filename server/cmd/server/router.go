@@ -26,6 +26,7 @@ type routerDeps struct {
 	issue          *handler.IssueHandler
 	label          *handler.LabelHandler
 	comment        *handler.CommentHandler
+	activity       *handler.ActivityHandler
 }
 
 func newRouter(d routerDeps) http.Handler {
@@ -69,6 +70,7 @@ func newRouter(d routerDeps) http.Handler {
 				r.Use(d.publish)
 
 				r.Get("/members", d.workspace.Members)
+				r.Get("/activity", d.activity.List)
 
 				r.Get("/boards", d.board.List)
 				r.Post("/boards", d.board.Create)

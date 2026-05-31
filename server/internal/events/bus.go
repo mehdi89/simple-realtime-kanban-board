@@ -16,11 +16,12 @@ import (
 // Event describes a change within a workspace. v1 routes realtime invalidation
 // at workspace granularity; the optional ids allow finer-grained handling later.
 type Event struct {
-	WorkspaceID uuid.UUID
-	Resource    string // "board" | "column" | "issue" | "label" | "comment"
-	Action      string // "created" | "updated" | "deleted" | "moved"
-	BoardID     *uuid.UUID
-	IssueID     *uuid.UUID
+	WorkspaceID   uuid.UUID
+	ActorMemberID uuid.UUID // member who caused the change (actor_type 'member')
+	Resource      string    // "board" | "column" | "issue" | "label" | "comment"
+	Action        string    // "created" | "updated" | "deleted" | "moved" | "assigned"
+	BoardID       *uuid.UUID
+	IssueID       *uuid.UUID
 }
 
 // Publisher is the narrow interface services depend on (mockable, no globals).

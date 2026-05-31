@@ -55,6 +55,7 @@ func (h *Hub) ServeWS(
 			hub:         h,
 			conn:        conn,
 			workspaceID: workspaceID,
+			userID:      userID,
 			send:        make(chan []byte, sendBufferSize),
 		}
 		h.add(client)

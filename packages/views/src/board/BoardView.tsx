@@ -10,11 +10,13 @@ import {
   useMounted,
   useMoveIssue,
   useNavigation,
+  usePresence,
   useRealtime,
 } from '@kanban/core'
 import type { Column, Issue, Label, Member } from '@kanban/core'
 import { Avatar, Badge, Button, Input, Spinner, cn } from '@kanban/ui'
 import { ArrowLeft, Plus } from 'lucide-react'
+import { ActivityModal } from './ActivityModal'
 import {
   DndContext,
   DragOverlay,
@@ -53,7 +55,9 @@ export function BoardView({ wsId, boardId }: { wsId: string; boardId: string }) 
   const createColumn = useCreateColumn(wsId, boardId)
   const moveIssue = useMoveIssue(wsId, boardId)
 
+  const present = usePresence(wsId)
   const [openIssueId, setOpenIssueId] = useState<string | null>(null)
+  const [showActivity, setShowActivity] = useState(false)
   const [addingColumn, setAddingColumn] = useState(false)
   const [columnName, setColumnName] = useState('')
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -84,6 +88,13 @@ export function BoardView({ wsId, boardId }: { wsId: string; boardId: string }) 
 
     return map
   }, [membersQuery.data])
+
+  const presentMembers = useMemo(() => {
+    const byUser = new Map<string, Member>()
+    for (const member of membersQuery.data?.members ?? []) byUser.set(member.userId, member)
+
+    return present.map((uid) => byUser.get(uid)).filter((m): m is Member => Boolean(m))
+  }, [present, membersQuery.data])
 
   const labelsByIssue = useMemo(() => {
     const map = new Map<string, Label[]>()
@@ -238,7 +249,28 @@ export function BoardView({ wsId, boardId }: { wsId: string; boardId: string }) 
           <ArrowLeft className="h-4 w-4" />
           Boards
         </button>
-        <h1 className="text-2xl font-semibold tracking-tight">{data.board.name}</h1>
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-2xl font-semibold tracking-tight">{data.board.name}</h1>
+          <div className="flex items-center gap-3">
+            {presentMembers.length > 0 ? (
+              <div className="flex -space-x-2" title="Currently viewing">
+                {presentMembers.slice(0, 5).map((m) => (
+                  <div key={m.memberId} className="rounded-full ring-2 ring-background">
+                    <Avatar name={m.name || m.email} size={28} />
+                  </div>
+                ))}
+                {presentMembers.length > 5 ? (
+                  <span className="flex h-7 items-center rounded-full bg-muted px-2 text-xs text-muted-foreground">
+                    +{presentMembers.length - 5}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+            <Button variant="outline" size="sm" onClick={() => setShowActivity(true)}>
+              Activity
+            </Button>
+          </div>
+        </div>
       </header>
 
       <DndContext
@@ -317,6 +349,7 @@ export function BoardView({ wsId, boardId }: { wsId: string; boardId: string }) 
       {openIssueId ? (
         <IssueModal wsId={wsId} issueId={openIssueId} onClose={() => setOpenIssueId(null)} />
       ) : null}
+      {showActivity ? <ActivityModal wsId={wsId} onClose={() => setShowActivity(false)} /> : null}
     </div>
   )
 }

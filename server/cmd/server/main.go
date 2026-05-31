@@ -42,12 +42,9 @@ func main() {
 	queries := generated.New(pool)
 	tokens := auth.NewTokenService(cfg.JWTSecret, cfg.JWTTTL)
 
-	// Realtime: in-process event bus -> broadcaster -> WebSocket hub. Listener
-	// registration order is load-bearing (AGENTS.md §3): subscribers that write
-	// derived state register before the broadcaster. v1 has only the broadcaster.
+	// Realtime: in-process event bus -> listeners -> WebSocket hub.
 	bus := events.NewBus()
 	hub := realtime.NewHub()
-	realtime.RegisterBroadcaster(bus, hub)
 
 	authSvc := service.NewAuthService(queries, pool, tokens, service.SignupPolicy{
 		AllowSignup:         cfg.AllowSignup,
@@ -60,6 +57,13 @@ func main() {
 	issueSvc := service.NewIssueService(queries, pool)
 	labelSvc := service.NewLabelService(queries, pool)
 	commentSvc := service.NewCommentService(queries, pool)
+	activitySvc := service.NewActivityService(queries, pool, log)
+
+	// Listener order is load-bearing (AGENTS.md §3): the activity writer
+	// (subscriber, persists derived state) registers BEFORE the realtime
+	// broadcaster (notification) so the row exists before clients are told.
+	activitySvc.RegisterListener(bus)
+	realtime.RegisterBroadcaster(bus, hub)
 
 	router := newRouter(routerDeps{
 		log:            log,
@@ -76,6 +80,7 @@ func main() {
 		issue:          handler.NewIssueHandler(issueSvc, log),
 		label:          handler.NewLabelHandler(labelSvc, log),
 		comment:        handler.NewCommentHandler(commentSvc, log),
+		activity:       handler.NewActivityHandler(activitySvc, log),
 	})
 
 	srv := &http.Server{

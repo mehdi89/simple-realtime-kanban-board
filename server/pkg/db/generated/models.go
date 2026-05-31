@@ -10,6 +10,18 @@ import (
 	"github.com/google/uuid"
 )
 
+type Activity struct {
+	ID          uuid.UUID  `json:"id"`
+	WorkspaceID uuid.UUID  `json:"workspaceId"`
+	ActorType   string     `json:"actorType"`
+	ActorID     uuid.UUID  `json:"actorId"`
+	Resource    string     `json:"resource"`
+	Action      string     `json:"action"`
+	BoardID     *uuid.UUID `json:"boardId"`
+	IssueID     *uuid.UUID `json:"issueId"`
+	CreatedAt   time.Time  `json:"createdAt"`
+}
+
 type Board struct {
 	ID          uuid.UUID `json:"id"`
 	WorkspaceID uuid.UUID `json:"workspaceId"`

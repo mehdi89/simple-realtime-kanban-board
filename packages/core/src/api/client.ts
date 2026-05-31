@@ -1,5 +1,6 @@
 import type { StorageAdapter } from '../adapters'
 import type {
+  Activity,
   AuthResponse,
   Board,
   BoardView,
@@ -97,6 +98,14 @@ export class ApiClient {
   // --- members ---
   listMembers(wsId: string): Promise<{ members: Member[] }> {
     return this.request<{ members: Member[] }>('GET', `/api/workspaces/${wsId}/members`)
+  }
+
+  // --- activity ---
+  listActivity(wsId: string, limit = 50): Promise<{ activity: Activity[] }> {
+    return this.request<{ activity: Activity[] }>(
+      'GET',
+      `/api/workspaces/${wsId}/activity?limit=${limit}`,
+    )
   }
 
   // --- boards ---

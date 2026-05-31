@@ -39,11 +39,12 @@ func PublishMutations(bus events.Publisher) func(http.Handler) http.Handler {
 				return
 			}
 			bus.Publish(events.Event{
-				WorkspaceID: ws,
-				Resource:    resourceFromPath(r.URL.Path),
-				Action:      actionFor(r.Method, r.URL.Path),
-				BoardID:     optionalParam(r, "boardId"),
-				IssueID:     optionalParam(r, "issueId"),
+				WorkspaceID:   ws,
+				ActorMemberID: MemberID(r.Context()),
+				Resource:      resourceFromPath(r.URL.Path),
+				Action:        actionFor(r.Method, r.URL.Path),
+				BoardID:       optionalParam(r, "boardId"),
+				IssueID:       optionalParam(r, "issueId"),
 			})
 		})
 	}

@@ -13,6 +13,7 @@ import (
 type Querier interface {
 	AddIssueLabel(ctx context.Context, arg AddIssueLabelParams) error
 	AssignIssue(ctx context.Context, arg AssignIssueParams) (Issue, error)
+	CreateActivity(ctx context.Context, arg CreateActivityParams) (Activity, error)
 	CreateBoard(ctx context.Context, arg CreateBoardParams) (Board, error)
 	CreateColumn(ctx context.Context, arg CreateColumnParams) (Column, error)
 	CreateComment(ctx context.Context, arg CreateCommentParams) (Comment, error)
@@ -34,6 +35,7 @@ type Querier interface {
 	GetUserByEmail(ctx context.Context, lower string) (User, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
 	GetWorkspaceByID(ctx context.Context, id uuid.UUID) (Workspace, error)
+	ListActivityByWorkspace(ctx context.Context, arg ListActivityByWorkspaceParams) ([]ListActivityByWorkspaceRow, error)
 	ListBoards(ctx context.Context, workspaceID uuid.UUID) ([]Board, error)
 	ListColumnsByBoard(ctx context.Context, boardID uuid.UUID) ([]Column, error)
 	ListCommentsByIssue(ctx context.Context, issueID uuid.UUID) ([]Comment, error)

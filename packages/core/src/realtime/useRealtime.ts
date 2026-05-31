@@ -1,12 +1,13 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useApiClient, useKanban } from '../context'
+import { usePresenceStore } from '../store/presence'
 
 /**
- * Opens a WebSocket to the server scoped to one workspace and invalidates the
- * workspace's TanStack Query keys on every change message. WS events ONLY
- * invalidate Query — they never write into a store or the cache directly
- * (AGENTS.md §6). Auto-reconnects with a short backoff.
+ * Opens a WebSocket scoped to one workspace. "change" messages invalidate the
+ * workspace's TanStack Query keys (WS events ONLY invalidate Query — never write
+ * the cache directly, AGENTS.md §6); "presence" messages update the ephemeral
+ * presence store. Auto-reconnects with a short backoff.
  */
 export function useRealtime(wsId: string): void {
   const api = useApiClient()
@@ -29,7 +30,17 @@ export function useRealtime(wsId: string): void {
     const connect = () => {
       if (closed) return
       socket = new WebSocket(url)
-      socket.onmessage = () => {
+      socket.onmessage = (ev) => {
+        let msg: { type?: string; userIds?: string[] } | null = null
+        try {
+          msg = JSON.parse(typeof ev.data === 'string' ? ev.data : '')
+        } catch {
+          msg = null
+        }
+        if (msg?.type === 'presence') {
+          usePresenceStore.getState().setPresence(wsId, msg.userIds ?? [])
+          return
+        }
         // Any change in this workspace -> refetch its data. The key prefix
         // ['ws', wsId] covers boards, board views, issues, labels, members.
         void qc.invalidateQueries({ queryKey: ['ws', wsId] })

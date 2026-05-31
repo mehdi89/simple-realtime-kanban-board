@@ -108,3 +108,17 @@ export interface IssueDetail {
   labels: Label[]
   comments: Comment[]
 }
+
+export interface Activity {
+  id: string
+  workspaceId: string
+  actorType: string
+  actorId: string
+  resource: string
+  action: string
+  boardId: string | null
+  issueId: string | null
+  createdAt: string
+  actorName: string
+  actorEmail: string
+}

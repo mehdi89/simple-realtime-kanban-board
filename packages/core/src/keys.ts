@@ -18,4 +18,5 @@ export const wsKeys = (wsId: string) => ({
   issue: (issueId: string) => ['ws', wsId, 'issues', issueId] as const,
   labels: () => ['ws', wsId, 'labels'] as const,
   members: () => ['ws', wsId, 'members'] as const,
+  activity: () => ['ws', wsId, 'activity'] as const,
 })
