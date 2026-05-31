@@ -13,8 +13,12 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@dnd-kit/core": "catalog:",
+    "@dnd-kit/sortable": "catalog:",
+    "@dnd-kit/utilities": "catalog:",
     "@kanban/core": "workspace:*",
-    "@kanban/ui": "workspace:*"
+    "@kanban/ui": "workspace:*",
+    "lucide-react": "catalog:"
   },
   "peerDependencies": {
     "react": "catalog:"

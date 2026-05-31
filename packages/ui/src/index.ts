@@ -3,6 +3,7 @@
 export { cn } from './lib/cn'
 export { Button, buttonVariants, type ButtonProps } from './button'
 export { Input, type InputProps } from './input'
+export { Textarea, type TextareaProps } from './textarea'
 export { Label, type LabelProps } from './label'
 export {
   Card,
@@ -12,4 +13,8 @@ export {
   CardContent,
   CardFooter,
 } from './card'
+export { Badge, badgeVariants, type BadgeProps } from './badge'
+export { Avatar, type AvatarProps } from './avatar'
+export { Modal, type ModalProps } from './modal'
+export { Popover, type PopoverProps } from './popover'
 export { Spinner } from './spinner'

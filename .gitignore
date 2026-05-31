@@ -43,3 +43,6 @@ test-results/
 # Postgres data (if mounted locally)
 .pgdata/
 .gstack/
+
+# Deploy secrets
+deploy.env

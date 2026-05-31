@@ -72,7 +72,11 @@ export function DashboardView() {
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {data.workspaces.map((ws) => (
-            <Card key={ws.id}>
+            <Card
+              key={ws.id}
+              className="cursor-pointer transition-colors hover:bg-muted/40"
+              onClick={() => nav.push('/w/' + ws.id)}
+            >
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">{ws.name}</CardTitle>
               </CardHeader>

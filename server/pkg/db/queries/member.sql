@@ -7,6 +7,18 @@ RETURNING *;
 SELECT * FROM member
 WHERE workspace_id = $1 AND user_id = $2;
 
+-- name: MemberExistsInWorkspace :one
+SELECT EXISTS (
+    SELECT 1 FROM member WHERE id = $1 AND workspace_id = $2
+) AS exists;
+
+-- name: ListWorkspaceMembers :many
+SELECT m.id AS member_id, m.role, u.id AS user_id, u.name, u.email
+FROM member m
+JOIN "user" u ON u.id = m.user_id
+WHERE m.workspace_id = $1
+ORDER BY u.name, u.email;
+
 -- name: ListWorkspacesForUser :many
 SELECT
     w.id         AS id,

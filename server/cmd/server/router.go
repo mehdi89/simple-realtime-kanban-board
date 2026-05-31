@@ -15,9 +15,15 @@ type routerDeps struct {
 	log            *slog.Logger
 	allowedOrigins []string
 	authn          func(http.Handler) http.Handler
+	requireMember  func(http.Handler) http.Handler
 	health         *handler.HealthHandler
 	auth           *handler.AuthHandler
 	workspace      *handler.WorkspaceHandler
+	board          *handler.BoardHandler
+	column         *handler.ColumnHandler
+	issue          *handler.IssueHandler
+	label          *handler.LabelHandler
+	comment        *handler.CommentHandler
 }
 
 func newRouter(d routerDeps) http.Handler {
@@ -41,11 +47,49 @@ func newRouter(d routerDeps) http.Handler {
 			r.With(d.authn).Get("/me", d.auth.Me)
 		})
 
-		// Authenticated workspace routes.
+		// Authenticated routes.
 		r.Group(func(r chi.Router) {
 			r.Use(d.authn)
+
+			// Cross-workspace: list/create the user's own workspaces.
 			r.Get("/workspaces", d.workspace.List)
 			r.Post("/workspaces", d.workspace.Create)
+
+			// Workspace-scoped (membership-gated). Every query inside filters by
+			// workspace_id; RequireMember puts wsId + memberId + role in context.
+			r.Route("/workspaces/{wsId}", func(r chi.Router) {
+				r.Use(d.requireMember)
+
+				r.Get("/members", d.workspace.Members)
+
+				r.Get("/boards", d.board.List)
+				r.Post("/boards", d.board.Create)
+				r.Get("/boards/{boardId}", d.board.Get)
+				r.Patch("/boards/{boardId}", d.board.Update)
+				r.Delete("/boards/{boardId}", d.board.Delete)
+				r.Get("/boards/{boardId}/view", d.board.View)
+				r.Post("/boards/{boardId}/columns", d.column.Create)
+
+				r.Patch("/columns/{columnId}", d.column.Update)
+				r.Delete("/columns/{columnId}", d.column.Delete)
+				r.Post("/columns/{columnId}/issues", d.issue.Create)
+
+				r.Get("/issues/{issueId}", d.issue.Detail)
+				r.Patch("/issues/{issueId}", d.issue.Update)
+				r.Delete("/issues/{issueId}", d.issue.Delete)
+				r.Post("/issues/{issueId}/move", d.issue.Move)
+				r.Post("/issues/{issueId}/assign", d.issue.Assign)
+				r.Post("/issues/{issueId}/comments", d.comment.Create)
+				r.Post("/issues/{issueId}/labels", d.issue.AddLabel)
+				r.Delete("/issues/{issueId}/labels/{labelId}", d.issue.RemoveLabel)
+
+				r.Get("/labels", d.label.List)
+				r.Post("/labels", d.label.Create)
+				r.Patch("/labels/{labelId}", d.label.Update)
+				r.Delete("/labels/{labelId}", d.label.Delete)
+
+				r.Delete("/comments/{commentId}", d.comment.Delete)
+			})
 		})
 	})
 

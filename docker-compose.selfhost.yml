@@ -1,0 +1,64 @@
+# Portable self-host: `docker compose -f docker-compose.selfhost.yml up -d --build`
+# then open http://localhost:${HTTP_PORT:-8080}. Postgres only — no Redis needed
+# (single-node in-process realtime hub). See AGENTS.md §4.
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kanban}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kanban}
+      POSTGRES_DB: ${POSTGRES_DB:-kanban}
+    volumes:
+      - kanban_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kanban} -d ${POSTGRES_DB:-kanban}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  kanban-server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-kanban}:${POSTGRES_PASSWORD:-kanban}@postgres:5432/${POSTGRES_DB:-kanban}?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:-change-me-please}
+      JWT_TTL: ${JWT_TTL:-720h}
+      ALLOWED_ORIGINS: ${PUBLIC_URL:-http://localhost:8080}
+      ALLOW_SIGNUP: ${ALLOW_SIGNUP:-true}
+      ALLOWED_EMAILS: ${ALLOWED_EMAILS:-}
+      ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-}
+      PORT: "8088"
+      LOG_FORMAT: json
+      REALTIME_RELAY_MODE: ${REALTIME_RELAY_MODE:-legacy}
+      REDIS_URL: ${REDIS_URL:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  kanban-web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ""
+        NEXT_PUBLIC_WS_URL: ""
+    restart: unless-stopped
+    depends_on:
+      - kanban-server
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - kanban-web
+      - kanban-server
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+
+volumes:
+  kanban_pgdata:

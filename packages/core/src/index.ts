@@ -10,6 +10,14 @@ export type {
   MeResponse,
   SignupInput,
   LoginInput,
+  Board,
+  Column,
+  Issue,
+  Label,
+  Comment,
+  Member,
+  BoardView,
+  IssueDetail,
 } from './types'
 
 // Platform seams
@@ -26,10 +34,33 @@ export { createQueryClient } from './query-client'
 // Query keys
 export { authKeys, workspaceKeys, wsKeys } from './keys'
 
+// Ordering
+export { fractionalPosition, POSITION_STEP } from './position'
+
 // Hooks
 export { useMe, useLogin, useSignup, useLogout } from './auth/hooks'
 export { useWorkspaces, useCreateWorkspace } from './workspace/hooks'
 export { useMounted } from './hooks/useMounted'
+export {
+  useBoards,
+  useBoardView,
+  useCreateBoard,
+  useCreateColumn,
+  useUpdateColumn,
+} from './board/hooks'
+export {
+  useIssueDetail,
+  useCreateIssue,
+  useUpdateIssue,
+  useMoveIssue,
+  useAssignIssue,
+  useDeleteIssue,
+  useAddIssueLabel,
+  useRemoveIssueLabel,
+} from './issue/hooks'
+export { useLabels, useCreateLabel, useDeleteLabel } from './label/hooks'
+export { useCreateComment } from './comment/hooks'
+export { useMembers } from './member/hooks'
 
 // Stores
 export { useUiStore } from './store/ui'

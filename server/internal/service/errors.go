@@ -7,9 +7,12 @@ import "errors"
 
 var (
 	// Validation (-> 422).
-	ErrInvalidEmail = errors.New("a valid email is required")
-	ErrWeakPassword = errors.New("password must be at least 8 characters")
-	ErrInvalidName  = errors.New("name is required")
+	ErrInvalidEmail   = errors.New("a valid email is required")
+	ErrWeakPassword   = errors.New("password must be at least 8 characters")
+	ErrInvalidName    = errors.New("name is required")
+	ErrInvalidTitle   = errors.New("title is required")
+	ErrInvalidContent = errors.New("content is required")
+	ErrCrossBoardMove = errors.New("cannot move an issue to a column on a different board")
 
 	// Auth (-> 401 / 403 / 409).
 	ErrEmailTaken         = errors.New("email is already registered")

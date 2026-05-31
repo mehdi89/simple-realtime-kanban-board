@@ -4,3 +4,6 @@
 export { LoginView } from './auth/LoginView'
 export { SignupView } from './auth/SignupView'
 export { DashboardView } from './dashboard/DashboardView'
+export { BoardsListView } from './board/BoardsListView'
+export { BoardView } from './board/BoardView'
+export { IssueModal } from './board/IssueModal'

@@ -37,3 +37,74 @@ export interface LoginInput {
   email: string
   password: string
 }
+
+export interface Board {
+  id: string
+  workspaceId: string
+  name: string
+  position: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Column {
+  id: string
+  boardId: string
+  name: string
+  position: number
+  createdAt: string
+}
+
+export interface Issue {
+  id: string
+  workspaceId: string
+  boardId: string
+  columnId: string
+  title: string
+  content: string
+  position: number
+  assigneeType: string | null
+  assigneeId: string | null
+  creatorType: string
+  creatorId: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Label {
+  id: string
+  workspaceId: string
+  name: string
+  color: string
+  createdAt: string
+}
+
+export interface Comment {
+  id: string
+  issueId: string
+  authorType: string
+  authorId: string
+  content: string
+  createdAt: string
+}
+
+export interface Member {
+  memberId: string
+  userId: string
+  name: string
+  email: string
+  role: Role
+}
+
+export interface BoardView {
+  board: Board
+  columns: Column[]
+  issues: Issue[]
+  issueLabels: { issueId: string; labelId: string }[]
+}
+
+export interface IssueDetail {
+  issue: Issue
+  labels: Label[]
+  comments: Comment[]
+}

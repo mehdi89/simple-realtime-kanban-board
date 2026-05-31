@@ -1,0 +1,87 @@
+# Deploy on a host running Coolify's Traefik proxy. The `proxy` (Caddy) joins the
+# external `coolify` network and carries Traefik labels so coolify-proxy routes
+# the domain to it with automatic Let's Encrypt TLS. Everything else stays on the
+# private `internal` network. Secrets come from a sibling .env (gitignored).
+#
+#   docker compose -f docker-compose.coolify.yml --env-file deploy.env up -d --build
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    networks: [internal]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kanban}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in deploy.env}
+      POSTGRES_DB: ${POSTGRES_DB:-kanban}
+    volumes:
+      - kanban_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kanban} -d ${POSTGRES_DB:-kanban}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  kanban-server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    networks: [internal]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-kanban}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-kanban}?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:?set in deploy.env}
+      JWT_TTL: ${JWT_TTL:-720h}
+      ALLOWED_ORIGINS: ${PUBLIC_URL}
+      ALLOW_SIGNUP: ${ALLOW_SIGNUP:-true}
+      ALLOWED_EMAILS: ${ALLOWED_EMAILS:-}
+      ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-}
+      PORT: "8088"
+      LOG_FORMAT: json
+      REALTIME_RELAY_MODE: legacy
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  kanban-web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ""
+        NEXT_PUBLIC_WS_URL: ""
+    restart: unless-stopped
+    networks: [internal]
+    depends_on:
+      - kanban-server
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    networks: [internal, coolify]
+    depends_on:
+      - kanban-web
+      - kanban-server
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      # HTTPS router (Let's Encrypt via Coolify Traefik)
+      - traefik.http.routers.kanban.rule=Host(`${DEPLOY_HOST}`)
+      - traefik.http.routers.kanban.entrypoints=https
+      - traefik.http.routers.kanban.tls=true
+      - traefik.http.routers.kanban.tls.certresolver=letsencrypt
+      - traefik.http.services.kanban.loadbalancer.server.port=80
+      # HTTP -> HTTPS redirect
+      - traefik.http.routers.kanban-http.rule=Host(`${DEPLOY_HOST}`)
+      - traefik.http.routers.kanban-http.entrypoints=http
+      - traefik.http.routers.kanban-http.middlewares=kanban-redirect
+      - traefik.http.middlewares.kanban-redirect.redirectscheme.scheme=https
+
+networks:
+  internal:
+  coolify:
+    external: true
+
+volumes:
+  kanban_pgdata:

@@ -33,6 +33,17 @@ func (h *WorkspaceHandler) List(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, workspacesResponse{Workspaces: toWorkspaceDTOs(rows)})
 }
 
+// Members GET /api/workspaces/{wsId}/members (membership-gated)
+func (h *WorkspaceHandler) Members(w http.ResponseWriter, r *http.Request) {
+	ws := middleware.WorkspaceID(r.Context())
+	members, err := h.ws.ListMembers(r.Context(), ws)
+	if err != nil {
+		writeServiceError(w, h.log, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"members": members})
+}
+
 type createWorkspaceRequest struct {
 	Name string `json:"name"`
 }

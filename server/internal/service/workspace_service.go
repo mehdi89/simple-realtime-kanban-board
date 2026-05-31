@@ -24,6 +24,12 @@ func (s *WorkspaceService) ListForUser(ctx context.Context, userID uuid.UUID) ([
 	return s.q.ListWorkspacesForUser(ctx, userID)
 }
 
+// ListMembers returns the members of a workspace (for assignee selection and
+// resolving actor names).
+func (s *WorkspaceService) ListMembers(ctx context.Context, wsID uuid.UUID) ([]generated.ListWorkspaceMembersRow, error) {
+	return s.q.ListWorkspaceMembers(ctx, wsID)
+}
+
 // CreatedWorkspace is a workspace plus the caller's role in it (always owner).
 type CreatedWorkspace struct {
 	Workspace generated.Workspace

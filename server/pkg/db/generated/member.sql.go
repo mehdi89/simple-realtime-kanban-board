@@ -60,6 +60,48 @@ func (q *Queries) GetMembership(ctx context.Context, arg GetMembershipParams) (M
 	return i, err
 }
 
+const listWorkspaceMembers = `-- name: ListWorkspaceMembers :many
+SELECT m.id AS member_id, m.role, u.id AS user_id, u.name, u.email
+FROM member m
+JOIN "user" u ON u.id = m.user_id
+WHERE m.workspace_id = $1
+ORDER BY u.name, u.email
+`
+
+type ListWorkspaceMembersRow struct {
+	MemberID uuid.UUID `json:"memberId"`
+	Role     string    `json:"role"`
+	UserID   uuid.UUID `json:"userId"`
+	Name     string    `json:"name"`
+	Email    string    `json:"email"`
+}
+
+func (q *Queries) ListWorkspaceMembers(ctx context.Context, workspaceID uuid.UUID) ([]ListWorkspaceMembersRow, error) {
+	rows, err := q.db.Query(ctx, listWorkspaceMembers, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListWorkspaceMembersRow{}
+	for rows.Next() {
+		var i ListWorkspaceMembersRow
+		if err := rows.Scan(
+			&i.MemberID,
+			&i.Role,
+			&i.UserID,
+			&i.Name,
+			&i.Email,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listWorkspacesForUser = `-- name: ListWorkspacesForUser :many
 SELECT
     w.id         AS id,
@@ -105,4 +147,22 @@ func (q *Queries) ListWorkspacesForUser(ctx context.Context, userID uuid.UUID) (
 		return nil, err
 	}
 	return items, nil
+}
+
+const memberExistsInWorkspace = `-- name: MemberExistsInWorkspace :one
+SELECT EXISTS (
+    SELECT 1 FROM member WHERE id = $1 AND workspace_id = $2
+) AS exists
+`
+
+type MemberExistsInWorkspaceParams struct {
+	ID          uuid.UUID `json:"id"`
+	WorkspaceID uuid.UUID `json:"workspaceId"`
+}
+
+func (q *Queries) MemberExistsInWorkspace(ctx context.Context, arg MemberExistsInWorkspaceParams) (bool, error) {
+	row := q.db.QueryRow(ctx, memberExistsInWorkspace, arg.ID, arg.WorkspaceID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }

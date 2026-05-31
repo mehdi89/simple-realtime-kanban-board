@@ -10,6 +10,61 @@ import (
 	"github.com/google/uuid"
 )
 
+type Board struct {
+	ID          uuid.UUID `json:"id"`
+	WorkspaceID uuid.UUID `json:"workspaceId"`
+	Name        string    `json:"name"`
+	Position    float64   `json:"position"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+}
+
+type Column struct {
+	ID        uuid.UUID `json:"id"`
+	BoardID   uuid.UUID `json:"boardId"`
+	Name      string    `json:"name"`
+	Position  float64   `json:"position"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+type Comment struct {
+	ID         uuid.UUID `json:"id"`
+	IssueID    uuid.UUID `json:"issueId"`
+	AuthorType string    `json:"authorType"`
+	AuthorID   uuid.UUID `json:"authorId"`
+	Content    string    `json:"content"`
+	CreatedAt  time.Time `json:"createdAt"`
+}
+
+type Issue struct {
+	ID           uuid.UUID  `json:"id"`
+	WorkspaceID  uuid.UUID  `json:"workspaceId"`
+	BoardID      uuid.UUID  `json:"boardId"`
+	ColumnID     uuid.UUID  `json:"columnId"`
+	Title        string     `json:"title"`
+	Content      string     `json:"content"`
+	Position     float64    `json:"position"`
+	AssigneeType *string    `json:"assigneeType"`
+	AssigneeID   *uuid.UUID `json:"assigneeId"`
+	CreatorType  string     `json:"creatorType"`
+	CreatorID    uuid.UUID  `json:"creatorId"`
+	CreatedAt    time.Time  `json:"createdAt"`
+	UpdatedAt    time.Time  `json:"updatedAt"`
+}
+
+type IssueLabel struct {
+	IssueID uuid.UUID `json:"issueId"`
+	LabelID uuid.UUID `json:"labelId"`
+}
+
+type Label struct {
+	ID          uuid.UUID `json:"id"`
+	WorkspaceID uuid.UUID `json:"workspaceId"`
+	Name        string    `json:"name"`
+	Color       string    `json:"color"`
+	CreatedAt   time.Time `json:"createdAt"`
+}
+
 type Member struct {
 	ID          uuid.UUID `json:"id"`
 	WorkspaceID uuid.UUID `json:"workspaceId"`

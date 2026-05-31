@@ -46,14 +46,25 @@ func main() {
 		AllowedEmailDomains: cfg.AllowedEmailDomains,
 	})
 	wsSvc := service.NewWorkspaceService(queries, pool)
+	boardSvc := service.NewBoardService(queries, pool)
+	columnSvc := service.NewColumnService(queries, pool)
+	issueSvc := service.NewIssueService(queries, pool)
+	labelSvc := service.NewLabelService(queries, pool)
+	commentSvc := service.NewCommentService(queries, pool)
 
 	router := newRouter(routerDeps{
 		log:            log,
 		allowedOrigins: cfg.AllowedOrigins,
 		authn:          middleware.Authenticator(tokens),
+		requireMember:  middleware.RequireMember(queries),
 		health:         handler.NewHealthHandler(pool),
 		auth:           handler.NewAuthHandler(authSvc, log),
 		workspace:      handler.NewWorkspaceHandler(wsSvc, log),
+		board:          handler.NewBoardHandler(boardSvc, log),
+		column:         handler.NewColumnHandler(columnSvc, log),
+		issue:          handler.NewIssueHandler(issueSvc, log),
+		label:          handler.NewLabelHandler(labelSvc, log),
+		comment:        handler.NewCommentHandler(commentSvc, log),
 	})
 
 	srv := &http.Server{

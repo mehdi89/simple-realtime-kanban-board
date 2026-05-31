@@ -7,12 +7,19 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/kanban/server/internal/httpx"
 	"github.com/kanban/server/internal/service"
 	"github.com/kanban/server/pkg/db/generated"
 )
+
+// uuidParam parses a UUID path param from untrusted input; writes 400 and
+// returns ok=false on failure (caller must return immediately).
+func uuidParam(w http.ResponseWriter, r *http.Request, name string) (uuid.UUID, bool) {
+	return httpx.ParseUUIDOrBadRequest(w, chi.URLParam(r, name))
+}
 
 type userDTO struct {
 	ID    uuid.UUID `json:"id"`
@@ -59,7 +66,10 @@ func writeServiceError(w http.ResponseWriter, log *slog.Logger, err error) {
 	switch {
 	case errors.Is(err, service.ErrInvalidEmail),
 		errors.Is(err, service.ErrWeakPassword),
-		errors.Is(err, service.ErrInvalidName):
+		errors.Is(err, service.ErrInvalidName),
+		errors.Is(err, service.ErrInvalidTitle),
+		errors.Is(err, service.ErrInvalidContent),
+		errors.Is(err, service.ErrCrossBoardMove):
 		httpx.WriteErrorCode(w, http.StatusUnprocessableEntity, err.Error(), "validation")
 	case errors.Is(err, service.ErrEmailTaken):
 		httpx.WriteErrorCode(w, http.StatusConflict, err.Error(), "email_taken")
