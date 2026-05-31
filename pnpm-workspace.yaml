@@ -1,0 +1,52 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Single source of version truth. Every package imports "catalog:" so a version
+# bump happens in exactly one place. See AGENTS.md §"Version discipline".
+catalog:
+  # --- React / Next ---
+  react: ^19.2.0
+  react-dom: ^19.2.0
+  "@types/react": ^19.2.0
+  "@types/react-dom": ^19.2.0
+  next: ^16.0.0
+
+  # --- Language / build ---
+  typescript: ^5.9.0
+  "@types/node": ^24.0.0
+
+  # --- Styling ---
+  tailwindcss: ^4.0.0
+  "@tailwindcss/postcss": ^4.0.0
+
+  # --- Server-derived state (TanStack Query) + UI-only state (Zustand) ---
+  "@tanstack/react-query": ^5.62.0
+  "@tanstack/react-query-devtools": ^5.62.0
+  "@tanstack/react-table": ^8.20.0
+  zustand: ^5.0.0
+
+  # --- Drag and drop ---
+  "@dnd-kit/core": ^6.1.0
+  "@dnd-kit/sortable": ^8.0.0
+  "@dnd-kit/utilities": ^3.2.2
+
+  # --- shadcn/Base UI primitives ---
+  "@base-ui-components/react": ^1.0.0
+  "class-variance-authority": ^0.7.1
+  clsx: ^2.1.1
+  "tailwind-merge": ^2.6.0
+  "lucide-react": ^0.460.0
+
+  # --- Testing ---
+  vitest: ^4.0.0
+  "@vitest/ui": ^4.0.0
+  "@testing-library/react": ^16.1.0
+  "@testing-library/jest-dom": ^6.6.0
+  "@testing-library/user-event": ^14.5.2
+  jsdom: ^25.0.0
+  "@playwright/test": ^1.49.0
+
+  # --- Lint / format ---
+  eslint: ^9.17.0
+  prettier: ^3.4.0

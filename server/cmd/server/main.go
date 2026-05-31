@@ -1,0 +1,85 @@
+// Command server is the HTTP/WS API entrypoint. All wiring happens here via
+// constructors — no globals, no init() (AGENTS.md §2).
+package main
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/kanban/server/internal/auth"
+	"github.com/kanban/server/internal/config"
+	"github.com/kanban/server/internal/handler"
+	"github.com/kanban/server/internal/logging"
+	"github.com/kanban/server/internal/middleware"
+	"github.com/kanban/server/internal/service"
+	"github.com/kanban/server/pkg/db"
+	"github.com/kanban/server/pkg/db/generated"
+)
+
+func main() {
+	cfg, err := config.Load()
+	log := logging.New(cfg.LogFormat)
+	if err != nil {
+		log.Error("configuration error", "err", err)
+		os.Exit(1)
+	}
+
+	ctx := context.Background()
+	pool, err := db.NewPool(ctx, cfg.DatabaseURL)
+	if err != nil {
+		log.Error("database connection failed", "err", err)
+		os.Exit(1)
+	}
+	defer pool.Close()
+
+	queries := generated.New(pool)
+	tokens := auth.NewTokenService(cfg.JWTSecret, cfg.JWTTTL)
+
+	authSvc := service.NewAuthService(queries, pool, tokens, service.SignupPolicy{
+		AllowSignup:         cfg.AllowSignup,
+		AllowedEmails:       cfg.AllowedEmails,
+		AllowedEmailDomains: cfg.AllowedEmailDomains,
+	})
+	wsSvc := service.NewWorkspaceService(queries, pool)
+
+	router := newRouter(routerDeps{
+		log:            log,
+		allowedOrigins: cfg.AllowedOrigins,
+		authn:          middleware.Authenticator(tokens),
+		health:         handler.NewHealthHandler(pool),
+		auth:           handler.NewAuthHandler(authSvc, log),
+		workspace:      handler.NewWorkspaceHandler(wsSvc, log),
+	})
+
+	srv := &http.Server{
+		Addr:              ":" + cfg.Port,
+		Handler:           router,
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		// No WriteTimeout: /ws connections are long-lived (Phase 4).
+	}
+
+	go func() {
+		log.Info("server listening", "addr", srv.Addr)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Error("listen failed", "err", err)
+			os.Exit(1)
+		}
+	}()
+
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
+	<-stop
+
+	log.Info("shutting down")
+	shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutCtx); err != nil {
+		log.Error("graceful shutdown failed", "err", err)
+	}
+}
