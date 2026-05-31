@@ -5,6 +5,8 @@ import type { NavigationAdapter } from './adapters'
 export interface KanbanContextValue {
   api: ApiClient
   navigation: NavigationAdapter
+  /** WebSocket origin (e.g. wss://host). Empty => derive from window.location. */
+  wsBaseUrl: string
 }
 
 export const KanbanContext = createContext<KanbanContextValue | null>(null)

@@ -7,6 +7,8 @@ import { createQueryClient } from './query-client'
 
 export interface KanbanProviderProps {
   apiBaseUrl: string
+  /** WebSocket origin (e.g. wss://host). Empty => derive from window.location. */
+  wsBaseUrl?: string
   storage: StorageAdapter
   navigation: NavigationAdapter
   /** Optional override; one is created if omitted. */
@@ -21,6 +23,7 @@ export interface KanbanProviderProps {
  */
 export function KanbanProvider({
   apiBaseUrl,
+  wsBaseUrl = '',
   storage,
   navigation,
   queryClient,
@@ -39,7 +42,10 @@ export function KanbanProvider({
     replace: (p) => navRef.current.replace(p),
   }))
 
-  const value = useMemo(() => ({ api, navigation: stableNav }), [api, stableNav])
+  const value = useMemo(
+    () => ({ api, navigation: stableNav, wsBaseUrl }),
+    [api, stableNav, wsBaseUrl],
+  )
 
   return (
     <QueryClientProvider client={client}>

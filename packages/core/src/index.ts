@@ -41,6 +41,7 @@ export { fractionalPosition, POSITION_STEP } from './position'
 export { useMe, useLogin, useSignup, useLogout } from './auth/hooks'
 export { useWorkspaces, useCreateWorkspace } from './workspace/hooks'
 export { useMounted } from './hooks/useMounted'
+export { useRealtime } from './realtime/useRealtime'
 export {
   useBoards,
   useBoardView,

@@ -10,6 +10,7 @@ import {
   useMounted,
   useMoveIssue,
   useNavigation,
+  useRealtime,
 } from '@kanban/core'
 import type { Column, Issue, Label, Member } from '@kanban/core'
 import { Avatar, Badge, Button, Input, Spinner, cn } from '@kanban/ui'
@@ -45,6 +46,7 @@ function groupIssues(columns: Column[], issues: Issue[]): Record<string, Issue[]
 export function BoardView({ wsId, boardId }: { wsId: string; boardId: string }) {
   const nav = useNavigation()
   const mounted = useMounted()
+  useRealtime(wsId) // live updates: WS change events invalidate this workspace's queries
   const { data, isLoading, isError, error } = useBoardView(wsId, boardId)
   const labelsQuery = useLabels(wsId)
   const membersQuery = useMembers(wsId)

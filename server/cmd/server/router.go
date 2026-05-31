@@ -16,6 +16,8 @@ type routerDeps struct {
 	allowedOrigins []string
 	authn          func(http.Handler) http.Handler
 	requireMember  func(http.Handler) http.Handler
+	publish        func(http.Handler) http.Handler
+	ws             http.HandlerFunc
 	health         *handler.HealthHandler
 	auth           *handler.AuthHandler
 	workspace      *handler.WorkspaceHandler
@@ -40,6 +42,10 @@ func newRouter(d routerDeps) http.Handler {
 	r.Get("/healthz", d.health.Healthz)
 	r.Get("/readyz", d.health.Readyz)
 
+	// WebSocket: authed by query-string JWT + Origin check inside the handler,
+	// so it sits outside the Authorization-header auth group (AGENTS.md §4).
+	r.Get("/ws", d.ws)
+
 	r.Route("/api", func(r chi.Router) {
 		r.Route("/auth", func(r chi.Router) {
 			r.Post("/signup", d.auth.Signup)
@@ -59,6 +65,8 @@ func newRouter(d routerDeps) http.Handler {
 			// workspace_id; RequireMember puts wsId + memberId + role in context.
 			r.Route("/workspaces/{wsId}", func(r chi.Router) {
 				r.Use(d.requireMember)
+				// Emit a bus event after each successful mutation -> realtime fan-out.
+				r.Use(d.publish)
 
 				r.Get("/members", d.workspace.Members)
 

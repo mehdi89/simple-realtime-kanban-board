@@ -1,5 +1,12 @@
 import { type FormEvent, useState } from 'react'
-import { ApiError, useBoards, useCreateBoard, useMounted, useNavigation } from '@kanban/core'
+import {
+  ApiError,
+  useBoards,
+  useCreateBoard,
+  useMounted,
+  useNavigation,
+  useRealtime,
+} from '@kanban/core'
 import {
   Button,
   Card,
@@ -14,6 +21,7 @@ import { ArrowLeft, Plus } from 'lucide-react'
 export function BoardsListView({ wsId }: { wsId: string }) {
   const nav = useNavigation()
   const mounted = useMounted()
+  useRealtime(wsId)
   const { data, isLoading, isError, error } = useBoards(wsId)
   const createBoard = useCreateBoard(wsId)
   const [open, setOpen] = useState(false)

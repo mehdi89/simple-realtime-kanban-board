@@ -62,7 +62,8 @@ queries (sqlc) →  typed SQL only.
 
 - **RULE (DI):** Constructor-based dependency injection everywhere. No package-level
   globals, no `init()` side effects. Wiring happens in `cmd/server/main.go`.
-  Example: `issueSvc := service.NewIssueService(queries, pool, hub, bus)`.
+  Example: `issueSvc := service.NewIssueService(queries, pool)`; the hub/bus are
+  wired at the router/middleware boundary (see §3 emission point).
   Rationale: globals make handlers untestable and create import cycles.
 - **RULE (no DB in handlers):** A handler may call services only. If a handler imports
   `pgx` or `generated`, that's a bug.
@@ -74,14 +75,20 @@ queries (sqlc) →  typed SQL only.
 
 ## 3. Events & realtime ordering
 
-In-process synchronous event bus (`internal/events`). Services emit; listeners react.
+In-process synchronous event bus (`internal/events`). Something emits; listeners react.
 
 - **RULE (listener order is load-bearing):** **Subscriber listeners MUST register before
   notification/broadcaster listeners.** Subscribers write derived state (activity rows);
   notification listeners assume that derived state already exists. Registration order is
   documented in `cmd/server/main.go` with this rule cited. Reordering = silent data bug.
-- Flow: `service mutates DB → emits event on bus → broadcaster listener pushes a typed
-  message to the Hub → Hub fans out to clients in that workspace`.
+- Flow: `mutation succeeds → event on bus → broadcaster listener pushes a typed message to
+  the Hub → Hub fans out to clients in that workspace → client invalidates Query`.
+- **Emission point (v1):** a `PublishMutations` middleware on the workspace routes emits one
+  workspace-scoped event after each successful (2xx) mutation, instead of every service
+  method emitting. Same bus, same listeners, far less coupling; events carry the
+  resource/action + any board/issue id from the route. Realtime invalidation is
+  workspace-scoped (`['ws', wsId]`) regardless. Move emission into services if/when an
+  event needs richer per-entity payload (e.g. a detailed activity feed).
 
 ---
 

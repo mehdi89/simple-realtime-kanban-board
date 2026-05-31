@@ -22,6 +22,8 @@ const storage: StorageAdapter = {
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8088'
+// Empty => useRealtime derives wss://<current-host> (same-origin prod via proxy).
+const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL ?? ''
 
 export function Providers({ children }: { children: ReactNode }) {
   const router = useRouter()
@@ -32,7 +34,12 @@ export function Providers({ children }: { children: ReactNode }) {
   }
 
   return (
-    <KanbanProvider apiBaseUrl={API_BASE_URL} storage={storage} navigation={navigation}>
+    <KanbanProvider
+      apiBaseUrl={API_BASE_URL}
+      wsBaseUrl={WS_BASE_URL}
+      storage={storage}
+      navigation={navigation}
+    >
       {children}
       <ReactQueryDevtools initialIsOpen={false} />
     </KanbanProvider>

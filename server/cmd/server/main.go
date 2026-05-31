@@ -13,9 +13,11 @@ import (
 
 	"github.com/kanban/server/internal/auth"
 	"github.com/kanban/server/internal/config"
+	"github.com/kanban/server/internal/events"
 	"github.com/kanban/server/internal/handler"
 	"github.com/kanban/server/internal/logging"
 	"github.com/kanban/server/internal/middleware"
+	"github.com/kanban/server/internal/realtime"
 	"github.com/kanban/server/internal/service"
 	"github.com/kanban/server/pkg/db"
 	"github.com/kanban/server/pkg/db/generated"
@@ -40,6 +42,13 @@ func main() {
 	queries := generated.New(pool)
 	tokens := auth.NewTokenService(cfg.JWTSecret, cfg.JWTTTL)
 
+	// Realtime: in-process event bus -> broadcaster -> WebSocket hub. Listener
+	// registration order is load-bearing (AGENTS.md §3): subscribers that write
+	// derived state register before the broadcaster. v1 has only the broadcaster.
+	bus := events.NewBus()
+	hub := realtime.NewHub()
+	realtime.RegisterBroadcaster(bus, hub)
+
 	authSvc := service.NewAuthService(queries, pool, tokens, service.SignupPolicy{
 		AllowSignup:         cfg.AllowSignup,
 		AllowedEmails:       cfg.AllowedEmails,
@@ -57,6 +66,8 @@ func main() {
 		allowedOrigins: cfg.AllowedOrigins,
 		authn:          middleware.Authenticator(tokens),
 		requireMember:  middleware.RequireMember(queries),
+		publish:        middleware.PublishMutations(bus),
+		ws:             hub.ServeWS(tokens, queries, cfg.AllowedOrigins),
 		health:         handler.NewHealthHandler(pool),
 		auth:           handler.NewAuthHandler(authSvc, log),
 		workspace:      handler.NewWorkspaceHandler(wsSvc, log),
